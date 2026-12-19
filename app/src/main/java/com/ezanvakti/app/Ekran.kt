@@ -135,6 +135,60 @@ private fun dosyaAdi(c: Context, uri: Uri): String? = runCatching {
     }
 }.getOrNull()
 
+private fun kaynakMetni(c: Context): String =
+    if (PrayerTimes.diyanetten(c)) {
+        val il = Prefs.sehirAdi(c)
+        val ilce = Prefs.ilceAdi(c)
+        "Diyanet resmi vakitleri: " + (if (ilce.isBlank() || Diyanet.sade(ilce) == Diyanet.sade(il)) il else "$il / $ilce") +
+            if (Prefs.ilceManuel(c)) " (elle seçildi)" else ""
+    } else if (Prefs.lat(c) != null) {
+        "Hesaplanan vakitler (Diyanet yöntemi)"
+    } else ""
+
+/** İl, sonra ilçe listesi gösterir. bitti(true) = otomatik moda dönüldü. */
+private fun ilceSec(act: Activity, bitti: (Boolean) -> Unit) {
+    Toast.makeText(act, "Liste yükleniyor…", Toast.LENGTH_SHORT).show()
+    thread {
+        val sehirler = Diyanet.sehirler(act)
+        act.runOnUiThread {
+            if (act.isFinishing) return@runOnUiThread
+            if (sehirler.isEmpty()) {
+                Toast.makeText(act, "Liste alınamadı, internet bağlantısını kontrol edin.", Toast.LENGTH_LONG).show()
+                return@runOnUiThread
+            }
+            val adlar = arrayOf("📍 Otomatik (konumuma göre)") + sehirler.map { it.ad }
+            android.app.AlertDialog.Builder(act)
+                .setTitle("İl seç")
+                .setItems(adlar) { _, i ->
+                    if (i == 0) {
+                        Prefs.ilceYaz(act, null, null, null, manuel = false)
+                        bitti(true)
+                        return@setItems
+                    }
+                    val sehir = sehirler[i - 1]
+                    thread {
+                        val ilceler = Diyanet.ilceler(act, sehir.id)
+                        act.runOnUiThread {
+                            if (ilceler.isEmpty()) {
+                                Toast.makeText(act, "İlçe listesi alınamadı.", Toast.LENGTH_LONG).show()
+                                return@runOnUiThread
+                            }
+                            android.app.AlertDialog.Builder(act)
+                                .setTitle(sehir.ad)
+                                .setItems(ilceler.map { it.ad }.toTypedArray()) { _, j ->
+                                    val ilce = ilceler[j]
+                                    Prefs.ilceYaz(act, sehir.ad, ilce.id, ilce.ad, manuel = true)
+                                    bitti(false)
+                                }
+                                .show()
+                        }
+                    }
+                }
+                .show()
+        }
+    }
+}
+
 private fun planlaArkada(c: Context) = thread { Scheduler.planla(c.applicationContext) }
 
 @Composable
@@ -155,6 +209,7 @@ fun AnaEkran(tetik: Int) {
     var simdi by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var izinSoruldu by remember { mutableStateOf(false) }
     var gun by remember { mutableStateOf(LocalDate.now()) }
+    var kaynak by remember { mutableStateOf(kaynakMetni(c)) }
 
     fun verileriYukle() {
         yukleniyor = true
@@ -165,7 +220,7 @@ fun AnaEkran(tetik: Int) {
             Scheduler.planla(c)
             val a = ayet ?: Ayetler.getir()?.also { Prefs.ayetSonYaz(c, it.json()) }
             act.runOnUiThread {
-                bugun = b; yarin = y; hicri = h; yer = Prefs.yer(c); ayet = a
+                bugun = b; yarin = y; hicri = h; yer = Prefs.yer(c); ayet = a; kaynak = kaynakMetni(c)
                 gun = LocalDate.now(); yukleniyor = false
             }
         }
@@ -274,6 +329,17 @@ fun AnaEkran(tetik: Int) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        kaynak,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = {
+                        ilceSec(act) { otomatik -> if (otomatik) konumGuncelle(zorla = true) else verileriYukle() }
+                    }) { Text("İl / ilçe seç") }
+                }
             }
 
             // ---------- Uyarılar ----------
@@ -384,7 +450,7 @@ fun AnaEkran(tetik: Int) {
                     }
                 }
                 Text(
-                    "Anahtar kapalı olan vakitlerde ezan okunmaz. Vakitler Diyanet yöntemiyle hesaplanır.",
+                    "Anahtar kapalı olan vakitlerde ezan okunmaz.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 6.dp),

@@ -22,6 +22,23 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        onde = true
         tetik++
+    }
+
+    override fun onPause() {
+        super.onPause()
+        onde = false
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // İndirilmiş güncelleme varsa uygulama arka plandayken sessizce kurulur.
+        Updater.arkaPlanda(this)
+    }
+
+    companion object {
+        /** Uygulama ekranda mı? (Ekrandayken sessiz güncelleme yapılmaz.) */
+        @Volatile var onde = false
     }
 }

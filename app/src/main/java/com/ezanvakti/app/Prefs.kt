@@ -18,6 +18,22 @@ object Prefs {
     fun lng(c: Context): Double? = p(c).getString("lng", null)?.toDoubleOrNull()
     fun yer(c: Context): String = p(c).getString("yer", "") ?: ""
 
+    fun ulke(c: Context): String? = p(c).getString("ulke", null)
+    fun ulkeYaz(c: Context, kod: String?) = p(c).edit().putString("ulke", kod).apply()
+
+    // ---------- Diyanet il/ilçe ----------
+    fun ilceId(c: Context): String? = p(c).getString("ilce_id", null)
+    fun ilceAdi(c: Context): String = p(c).getString("ilce_adi", "") ?: ""
+    fun sehirAdi(c: Context): String = p(c).getString("sehir_adi", "") ?: ""
+    /** true: kullanıcı ilçeyi elle seçti, konum değişse de değiştirme. */
+    fun ilceManuel(c: Context) = p(c).getBoolean("ilce_manuel", false)
+    fun ilceYaz(c: Context, sehir: String?, ilceId: String?, ilce: String?, manuel: Boolean) = p(c).edit()
+        .putString("sehir_adi", sehir).putString("ilce_id", ilceId).putString("ilce_adi", ilce)
+        .putBoolean("ilce_manuel", manuel).apply()
+
+    fun zaman(c: Context, anahtar: String) = p(c).getLong(anahtar, 0L)
+    fun zamanYaz(c: Context, anahtar: String) = p(c).edit().putLong(anahtar, System.currentTimeMillis()).apply()
+
     // ---------- Ayarlar ----------
     fun ezanAcik(c: Context, vakit: String) = p(c).getBoolean("ezan_$vakit", true)
     fun ezanAcikYaz(c: Context, vakit: String, v: Boolean) = p(c).edit().putBoolean("ezan_$vakit", v).apply()
@@ -57,6 +73,8 @@ object Prefs {
             .sortedDescending().drop(3).forEach { e.remove(it) }
         e.putString(anahtar, deger).apply()
     }
+
+    fun onbellekKalici(c: Context, anahtar: String, deger: String) = p(c).edit().putString(anahtar, deger).apply()
 
     fun sonrakiYaz(c: Context, metin: String) = p(c).edit().putString("sonraki", metin).apply()
     fun sonraki(c: Context): String = p(c).getString("sonraki", "") ?: ""

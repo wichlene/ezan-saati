@@ -61,18 +61,30 @@ object Konum {
         if (!zorla && eskiLat != null && eskiLng != null) {
             val m = FloatArray(1)
             Location.distanceBetween(eskiLat, eskiLng, loc.latitude, loc.longitude, m)
-            if (m[0] < ESIK_METRE) return false
+            val ilceTamam = Prefs.ilceId(c) != null || Prefs.ilceManuel(c) ||
+                (Prefs.ulke(c) != null && Prefs.ulke(c) != "TR")
+            if (m[0] < ESIK_METRE && ilceTamam) return false
         }
-        val yer = try {
-            Geocoder(c, Locale("tr", "TR")).getFromLocation(loc.latitude, loc.longitude, 1)
-                ?.firstOrNull()
-                ?.let { a ->
-                    listOfNotNull(a.subAdminArea ?: a.locality, a.adminArea)
-                        .distinct().joinToString(", ").ifBlank { null }
-                }
+        val adres = try {
+            Geocoder(c, Locale("tr", "TR")).getFromLocation(loc.latitude, loc.longitude, 1)?.firstOrNull()
         } catch (e: Exception) { null }
+
+        val ilce = adres?.subAdminArea ?: adres?.locality
+        val il = adres?.adminArea
+        val yer = listOfNotNull(ilce, il).distinct().joinToString(", ").ifBlank { null }
             ?: String.format(Locale.US, "%.3f, %.3f", loc.latitude, loc.longitude)
         Prefs.konumKaydet(c, loc.latitude, loc.longitude, yer)
+        if (adres != null) Prefs.ulkeYaz(c, adres.countryCode)
+
+        // Türkiye'deysek Diyanet'in ilçe kodunu bul (kullanıcı elle seçmediyse).
+        if (!Prefs.ilceManuel(c)) {
+            if (adres?.countryCode == "TR") {
+                Diyanet.eslestir(c, il, listOfNotNull(adres.subAdminArea, adres.locality, adres.subLocality))
+                    ?.let { (sehir, ilceYer) -> Prefs.ilceYaz(c, sehir.ad, ilceYer.id, ilceYer.ad, manuel = false) }
+            } else if (adres != null) {
+                Prefs.ilceYaz(c, null, null, null, manuel = false)
+            }
+        }
         return true
     }
 }

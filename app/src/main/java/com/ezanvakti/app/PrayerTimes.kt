@@ -51,7 +51,14 @@ object PrayerTimes {
         }
     }
 
-    fun gun(c: Context, tarih: LocalDate): List<Vakit>? {
+    /** Türkiye'de Diyanet'in ilçe vakitleri; değilse (veya alınamazsa) hesaplanan vakitler. */
+    fun gun(c: Context, tarih: LocalDate): List<Vakit>? =
+        Prefs.ilceId(c)?.let { Diyanet.gun(c, it, tarih) } ?: hesaplanan(c, tarih)
+
+    /** Vakitler Diyanet'in resmi ilçe verisinden mi geliyor? */
+    fun diyanetten(c: Context): Boolean = Prefs.ilceId(c) != null
+
+    private fun hesaplanan(c: Context, tarih: LocalDate): List<Vakit>? {
         val g = gunJson(c, tarih) ?: return null
         return try {
             val t = g.getJSONObject("timings")
@@ -67,7 +74,10 @@ object PrayerTimes {
     }
 
     /** Ör. "28 Cemaziyelahir 1448" */
-    fun hicri(c: Context, tarih: LocalDate): String? = try {
+    fun hicri(c: Context, tarih: LocalDate): String? =
+        Prefs.ilceId(c)?.let { Diyanet.hicri(c, it, tarih) } ?: hicriHesaplanan(c, tarih)
+
+    private fun hicriHesaplanan(c: Context, tarih: LocalDate): String? = try {
         val h = gunJson(c, tarih)?.getJSONObject("date")?.getJSONObject("hijri") ?: null
         h?.let {
             val ay = it.getJSONObject("month").getInt("number")

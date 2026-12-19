@@ -22,6 +22,9 @@ class AdhanService : Service() {
     companion object {
         private const val DURDUR = "durdur"
 
+        /** Ezan çalarken güncelleme kurulmasın diye. */
+        @Volatile var caliyor = false
+
         fun baslat(c: Context, ad: String) {
             val i = Intent(c, AdhanService::class.java).putExtra("ad", ad)
             try {
@@ -44,6 +47,7 @@ class AdhanService : Service() {
             return START_NOT_STICKY
         }
         val ad = intent?.getStringExtra("ad") ?: "Ezan"
+        caliyor = true
         Bildirim.kanallar(this)
 
         val dur = PendingIntent.getService(
@@ -101,6 +105,7 @@ class AdhanService : Service() {
     }
 
     override fun onDestroy() {
+        caliyor = false
         player?.release()
         player = null
         if (!ayetGonderildi) {
