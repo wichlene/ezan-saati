@@ -65,6 +65,8 @@ jobs:
             adb shell am start -W -n com.ezanvakti.app/.MainActivity
             sleep 25
             adb exec-out screencap -p > ekran1.png || true
+            adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+            echo "=== EKRANDAKI YAZILAR ==="; adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]*"' | head -40 || true
             adb shell input swipe 500 1800 500 500 400 || true
             sleep 3
             adb exec-out screencap -p > ekran2.png || true
