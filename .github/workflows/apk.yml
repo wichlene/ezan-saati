@@ -69,6 +69,9 @@ jobs:
             sleep 25
             sh .github/test/yazilar.sh "VAKITLER"
             adb exec-out screencap -p > ekran1.png || true
+            sh .github/test/dokun.sh "Kıble"
+            sleep 4
+            sh .github/test/yazilar.sh "KIBLE"
             sh .github/test/dokun.sh "Ayet"
             sleep 4
             sh .github/test/yazilar.sh "AYET"

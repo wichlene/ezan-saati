@@ -44,7 +44,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 
-enum class Sekme(val ad: String) { VAKITLER("Vakitler"), AYET("Ayet"), IMSAKIYE("İmsakiye"), AYARLAR("Ayarlar") }
+enum class Sekme(val ad: String) { VAKITLER("Vakitler"), KIBLE("Kıble"), AYET("Ayet"), IMSAKIYE("İmsakiye"), AYARLAR("Ayarlar") }
 
 @Composable
 fun AnaEkran(tetik: Int) {
@@ -94,6 +94,7 @@ fun AnaEkran(tetik: Int) {
                         icon = {
                             when (s) {
                                 Sekme.VAKITLER -> Icon(Icons.Filled.Home, null)
+                                Sekme.KIBLE -> Icon(painterResource(R.drawable.ic_kible), null, Modifier.size(24.dp))
                                 Sekme.AYET -> Icon(painterResource(R.drawable.ic_bildirim), null, Modifier.size(24.dp))
                                 Sekme.IMSAKIYE -> Icon(Icons.Filled.DateRange, null)
                                 Sekme.AYARLAR -> Icon(Icons.Filled.Settings, null)
@@ -110,6 +111,7 @@ fun AnaEkran(tetik: Int) {
             Sekme.VAKITLER -> Kaydirilabilir(alan) {
                 SayfaVakitler(d, ayaraGit = { sekmeNo = Sekme.AYARLAR.ordinal })
             }
+            Sekme.KIBLE -> Kaydirilabilir(alan) { SayfaKible(d) }
             Sekme.AYET -> Kaydirilabilir(alan) { SayfaAyet(d) }
             Sekme.IMSAKIYE -> SayfaImsakiye(d, alan)
             Sekme.AYARLAR -> Kaydirilabilir(alan) {
