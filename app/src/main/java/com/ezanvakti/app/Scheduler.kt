@@ -17,6 +17,7 @@ object Scheduler {
     fun sonrakiOlay(c: Context): Olay? {
         val simdi = System.currentTimeMillis()
         val dk = Prefs.hatirlatmaDk(c)
+        val erken = Prefs.ezanErkenDk(c)
         val bugun = LocalDate.now()
         for (i in 0L..2L) {
             val gun = PrayerTimes.gun(c, bugun.plusDays(i)) ?: continue
@@ -24,8 +25,8 @@ object Scheduler {
                 .filter { it.ad != PrayerTimes.GUNES && Prefs.ezanAcik(c, it.ad) }
                 .flatMap { v ->
                     listOfNotNull(
-                        if (dk > 0) Olay(v.zaman - dk * 60_000L, v.ad, TUR_HATIRLATMA, v.saat) else null,
-                        Olay(v.zaman, v.ad, TUR_EZAN, v.saat),
+                        if (dk > erken) Olay(v.zaman - dk * 60_000L, v.ad, TUR_HATIRLATMA, v.saat) else null,
+                        Olay(v.zaman - erken * 60_000L, v.ad, TUR_EZAN, v.saat),
                     )
                 }
                 .filter { it.zaman > simdi }

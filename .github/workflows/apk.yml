@@ -23,6 +23,15 @@ jobs:
         with:
           gradle-version: "8.13"
 
+      - name: Ezan sesini indir (Wikimedia Commons, özgür lisans)
+        run: |
+          mkdir -p app/src/main/res/raw
+          F=app/src/main/res/raw/ezan.mp3
+          curl -fsSL --retry 3 -A "EzanSaati/1.0 (https://github.com/${{ github.repository }})" \
+            -o "$F" "https://commons.wikimedia.org/wiki/Special:FilePath/The_Adhan_-_Muslim_Call_to_Prayer_-_Aaqib_Azeez.mp3" || rm -f "$F"
+          if [ -f "$F" ] && [ "$(stat -c%s "$F")" -lt 200000 ]; then rm -f "$F"; fi
+          ls -la app/src/main/res/raw
+
       - name: İmza anahtarını hazırla
         run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/release.jks"
 

@@ -38,6 +38,10 @@ object Prefs {
     fun ezanAcik(c: Context, vakit: String) = p(c).getBoolean("ezan_$vakit", true)
     fun ezanAcikYaz(c: Context, vakit: String, v: Boolean) = p(c).edit().putBoolean("ezan_$vakit", v).apply()
 
+    /** Ezan vakitten kaç dakika önce başlasın (varsayılan 1). */
+    fun ezanErkenDk(c: Context) = p(c).getInt("erken", 1)
+    fun ezanErkenDkYaz(c: Context, dk: Int) = p(c).edit().putInt("erken", dk).apply()
+
     /** Vakitten kaç dakika önce hatırlatılsın (0 = kapalı). */
     fun hatirlatmaDk(c: Context) = p(c).getInt("hatirlatma", 0)
     fun hatirlatmaDkYaz(c: Context, dk: Int) = p(c).edit().putInt("hatirlatma", dk).apply()

@@ -83,6 +83,7 @@ private val TARIH = DateTimeFormatter.ofPattern("d MMMM yyyy, EEEE", TR)
 data class Ayarlar(
     val ezan: Map<String, Boolean>,
     val dk: Int,
+    val erken: Int,
     val ses: Boolean,
     val sesAdi: String?,
     val ayetBildirim: Boolean,
@@ -91,6 +92,7 @@ data class Ayarlar(
         fun oku(c: Context) = Ayarlar(
             ezan = PrayerTimes.EZAN_VAKITLERI.associateWith { Prefs.ezanAcik(c, it) },
             dk = Prefs.hatirlatmaDk(c),
+            erken = Prefs.ezanErkenDk(c),
             ses = Prefs.sesAcik(c),
             sesAdi = Prefs.sesAdi(c),
             ayetBildirim = Prefs.ayetBildirim(c),
@@ -510,6 +512,23 @@ fun AnaEkran(tetik: Int) {
                     }
                     HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.surfaceVariant)
                     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        Text("Ezan ne zaman başlasın", style = MaterialTheme.typography.bodyLarge)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(0, 1, 2, 3).forEach { dk ->
+                                FilterChip(
+                                    selected = ayarlar.erken == dk,
+                                    onClick = {
+                                        Prefs.ezanErkenDkYaz(c, dk)
+                                        ayarlar = Ayarlar.oku(c)
+                                        planlaArkada(c)
+                                    },
+                                    label = { Text(if (dk == 0) "Tam vaktinde" else "$dk dk önce") },
+                                )
+                            }
+                        }
+                    }
+                    HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.surfaceVariant)
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                         Text("Vakitten önce hatırlat", style = MaterialTheme.typography.bodyLarge)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf(0, 5, 10, 15, 30, 45).forEach { dk ->
@@ -529,14 +548,14 @@ fun AnaEkran(tetik: Int) {
                     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Ezan sesi dosyası", style = MaterialTheme.typography.bodyLarge)
                         Text(
-                            ayarlar.sesAdi ?: "Seçilmedi (telefonun alarm sesi çalar)",
+                            ayarlar.sesAdi ?: "Uygulamadaki ezan sesi çalar",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilledTonalButton(onClick = { sesSec.launch(arrayOf("audio/*")) }) { Text("Ses dosyası seç") }
+                            FilledTonalButton(onClick = { sesSec.launch(arrayOf("audio/*")) }) { Text("Kendi sesini seç") }
                             if (ayarlar.sesAdi != null) {
-                                TextButton(onClick = { Prefs.sesYaz(c, null, null); ayarlar = Ayarlar.oku(c) }) { Text("Kaldır") }
+                                TextButton(onClick = { Prefs.sesYaz(c, null, null); ayarlar = Ayarlar.oku(c) }) { Text("Varsayılana dön") }
                             }
                         }
                     }
@@ -555,6 +574,11 @@ fun AnaEkran(tetik: Int) {
                 }
                 Text(
                     "Ezan Saati • Sürüm ${BuildConfig.VERSION_NAME}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    "Ezan sesi: Atcovi, Wikimedia Commons",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
