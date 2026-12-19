@@ -75,6 +75,6 @@ object Bildirim {
                 .setAutoCancel(true)
                 .build()
         )
-        Thread { Ayetler.hazirla(c.applicationContext) }.start()
+        guvenliThread { Ayetler.hazirla(c.applicationContext) }
     }
 }

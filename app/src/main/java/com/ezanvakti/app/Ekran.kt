@@ -150,7 +150,7 @@ private fun kaynakMetni(c: Context): String =
 /** İl, sonra ilçe listesi gösterir. bitti(true) = otomatik moda dönüldü. */
 private fun ilceSec(act: Activity, bitti: (Boolean) -> Unit) {
     Toast.makeText(act, "Liste yükleniyor…", Toast.LENGTH_SHORT).show()
-    thread {
+    guvenliThread {
         val sehirler = Diyanet.sehirler(act)
         act.runOnUiThread {
             if (act.isFinishing) return@runOnUiThread
@@ -168,7 +168,7 @@ private fun ilceSec(act: Activity, bitti: (Boolean) -> Unit) {
                         return@setItems
                     }
                     val sehir = sehirler[i - 1]
-                    thread {
+                    guvenliThread {
                         val ilceler = Diyanet.ilceler(act, sehir.id)
                         act.runOnUiThread {
                             if (ilceler.isEmpty()) {
@@ -191,7 +191,12 @@ private fun ilceSec(act: Activity, bitti: (Boolean) -> Unit) {
     }
 }
 
-private fun planlaArkada(c: Context) = thread { Scheduler.planla(c.applicationContext) }
+/** Arka plan işi; hata olursa uygulamayı çökertmez. */
+fun guvenliThread(is_: () -> Unit) = thread {
+    try { is_() } catch (e: Throwable) { android.util.Log.e("EzanSaati", "Arka plan hatası", e) }
+}
+
+private fun planlaArkada(c: Context) = guvenliThread { Scheduler.planla(c.applicationContext) }
 
 @Composable
 fun AnaEkran(tetik: Int) {
@@ -215,7 +220,7 @@ fun AnaEkran(tetik: Int) {
 
     fun verileriYukle() {
         yukleniyor = true
-        thread {
+        guvenliThread {
             val b = PrayerTimes.gun(c, LocalDate.now())
             val y = PrayerTimes.gun(c, LocalDate.now().plusDays(1))
             val h = PrayerTimes.hicri(c, LocalDate.now())
@@ -239,7 +244,7 @@ fun AnaEkran(tetik: Int) {
             if (loc == null) {
                 konumAliniyor = false
                 if (zorla) Toast.makeText(c, "Konum alınamadı, tekrar deneyin.", Toast.LENGTH_LONG).show()
-            } else thread {
+            } else guvenliThread {
                 val degisti = Konum.kaydet(c, loc, zorla)
                 act.runOnUiThread {
                     konumAliniyor = false
@@ -486,7 +491,7 @@ fun AnaEkran(tetik: Int) {
                         enabled = !ayetYukleniyor,
                         onClick = {
                             ayetYukleniyor = true
-                            thread {
+                            guvenliThread {
                                 val yeni = Ayetler.getir()
                                 act.runOnUiThread {
                                     ayetYukleniyor = false

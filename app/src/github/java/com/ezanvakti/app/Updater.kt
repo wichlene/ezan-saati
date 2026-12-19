@@ -46,7 +46,8 @@ object Updater {
 
     /** Uygulama açılınca (sessiz=true) veya "Güncellemeleri kontrol et" düğmesiyle (sessiz=false). */
     fun kontrol(a: Activity, sessiz: Boolean) {
-        GuncellemeIsi.planla(a)
+        // Güncelleme sistemi ne olursa olsun uygulamayı çökertmemeli.
+        runCatching { GuncellemeIsi.planla(a) }
         val c = a.applicationContext
         thread {
             val s = enYeni()
@@ -254,7 +255,7 @@ class KurulumSonucu : BroadcastReceiver() {
 class GuncellemeIsi : JobService() {
     override fun onStartJob(p: JobParameters): Boolean {
         thread {
-            try { Updater.arkaPlanKontrol(applicationContext) } finally { jobFinished(p, false) }
+            try { runCatching { Updater.arkaPlanKontrol(applicationContext) } } finally { jobFinished(p, false) }
         }
         return true
     }
@@ -265,7 +266,7 @@ class GuncellemeIsi : JobService() {
         private const val IS_ID = 77
 
         fun planla(c: Context) {
-            val js = c.getSystemService(JobScheduler::class.java)
+            val js = c.getSystemService(JobScheduler::class.java) ?: return
             if (js.getPendingJob(IS_ID) != null) return
             js.schedule(
                 JobInfo.Builder(IS_ID, ComponentName(c, GuncellemeIsi::class.java))

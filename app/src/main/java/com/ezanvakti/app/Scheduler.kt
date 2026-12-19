@@ -38,6 +38,10 @@ object Scheduler {
 
     /** Ağ kullanabilir; ana thread'den çağırmayın. */
     fun planla(c: Context) {
+        try { planlaIc(c) } catch (e: Throwable) { android.util.Log.e("EzanSaati", "Planlama hatası", e) }
+    }
+
+    private fun planlaIc(c: Context) {
         val am = c.getSystemService(AlarmManager::class.java)
         val intent = Intent(c, AlarmReceiver::class.java)
         val olay = sonrakiOlay(c)

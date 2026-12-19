@@ -17,7 +17,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent { Tema { AnaEkran(tetik) } }
-        if (BuildConfig.GUNCELLEYICI) Updater.kontrol(this, sessiz = true)
+        if (BuildConfig.GUNCELLEYICI) runCatching { Updater.kontrol(this, sessiz = true) }
     }
 
     override fun onResume() {
@@ -34,7 +34,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         // İndirilmiş güncelleme varsa uygulama arka plandayken sessizce kurulur.
-        Updater.arkaPlanda(this)
+        runCatching { Updater.arkaPlanda(this) }
     }
 
     companion object {
