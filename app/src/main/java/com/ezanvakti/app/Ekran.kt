@@ -108,11 +108,7 @@ fun AnaEkran(tetik: Int) {
         val alan = Modifier.fillMaxSize().padding(ic)
         when (sekme) {
             Sekme.VAKITLER -> Kaydirilabilir(alan) {
-                SayfaVakitler(
-                    d,
-                    ayaraGit = { sekmeNo = Sekme.AYARLAR.ordinal },
-                    ayeteGit = { sekmeNo = Sekme.AYET.ordinal },
-                )
+                SayfaVakitler(d, ayaraGit = { sekmeNo = Sekme.AYARLAR.ordinal })
             }
             Sekme.AYET -> Kaydirilabilir(alan) { SayfaAyet(d) }
             Sekme.IMSAKIYE -> SayfaImsakiye(d, alan)

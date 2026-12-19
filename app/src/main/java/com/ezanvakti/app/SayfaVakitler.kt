@@ -28,6 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -46,7 +47,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 @Composable
-fun SayfaVakitler(d: Durum, ayaraGit: () -> Unit, ayeteGit: () -> Unit) {
+fun SayfaVakitler(d: Durum, ayaraGit: () -> Unit) {
     val bugun = d.bugun
     val tum = bugun.orEmpty() + d.yarin.orEmpty()
     val sonraki = tum.firstOrNull { it.zaman > d.simdi }
@@ -171,7 +172,7 @@ fun SayfaVakitler(d: Durum, ayaraGit: () -> Unit, ayeteGit: () -> Unit) {
                             .padding(horizontal = 8.dp)
                             .clip(RoundedCornerShape(14.dp))
                             .background(if (vurgulu) MaterialTheme.colorScheme.primary.copy(alpha = 0.10f) else Color.Transparent)
-                            .padding(start = 14.dp, end = 4.dp)
+                            .padding(start = 14.dp, end = 10.dp)
                             .height(56.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -186,17 +187,9 @@ fun SayfaVakitler(d: Durum, ayaraGit: () -> Unit, ayeteGit: () -> Unit) {
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = if (vurgulu) FontWeight.Bold else FontWeight.Medium,
                         )
-                        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                        Box(Modifier.width(68.dp), contentAlignment = Alignment.CenterEnd) {
                             if (ezanli) {
-                                IconButton(onClick = { d.ezanAcKapa(v.ad) }) {
-                                    Icon(
-                                        Icons.Filled.Notifications,
-                                        contentDescription = if (acik) "${v.ad} ezanı açık" else "${v.ad} ezanı kapalı",
-                                        tint = if (acik) MaterialTheme.colorScheme.primary
-                                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
-                                        modifier = Modifier.size(22.dp),
-                                    )
-                                }
+                                Switch(checked = acik, onCheckedChange = { d.ezanAcKapa(v.ad) })
                             }
                         }
                     }
@@ -214,30 +207,10 @@ fun SayfaVakitler(d: Durum, ayaraGit: () -> Unit, ayeteGit: () -> Unit) {
                 modifier = Modifier.weight(1f),
             )
             Text(
-                "Zile dokun: ezanı aç/kapat",
+                "Anahtar kapalıysa ezan okunmaz",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }
-    }
-
-    // ---------- Günün ayeti (kısa) ----------
-    d.ayet?.let { a ->
-        Card(
-            onClick = ayeteGit,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            ),
-        ) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Günün ayeti", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    Text(a.kaynak, style = MaterialTheme.typography.labelSmall)
-                }
-                Text(a.meal, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                TextButton(onClick = ayeteGit, modifier = Modifier.align(Alignment.End)) { Text("Devamını oku") }
-            }
         }
     }
 }
