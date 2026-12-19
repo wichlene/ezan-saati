@@ -5,25 +5,58 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import java.time.LocalDate
 
-/** Sadece bir sonraki vakit için alarm kurar; alarm çalınca bir sonrakini kurar. */
+/** Sadece bir sonraki olay (ezan veya hatırlatma) için alarm kurar; alarm çalınca sonrakini kurar. */
 object Scheduler {
+    const val TUR_EZAN = "ezan"
+    const val TUR_HATIRLATMA = "hatirlatma"
+
+    data class Olay(val zaman: Long, val ad: String, val tur: String, val saat: String)
+
+    fun sonrakiOlay(c: Context): Olay? {
+        val simdi = System.currentTimeMillis()
+        val dk = Prefs.hatirlatmaDk(c)
+        val bugun = LocalDate.now()
+        for (i in 0L..2L) {
+            val gun = PrayerTimes.gun(c, bugun.plusDays(i)) ?: continue
+            val olay = gun
+                .filter { it.ad != PrayerTimes.GUNES && Prefs.ezanAcik(c, it.ad) }
+                .flatMap { v ->
+                    listOfNotNull(
+                        if (dk > 0) Olay(v.zaman - dk * 60_000L, v.ad, TUR_HATIRLATMA, v.saat) else null,
+                        Olay(v.zaman, v.ad, TUR_EZAN, v.saat),
+                    )
+                }
+                .filter { it.zaman > simdi }
+                .minByOrNull { it.zaman }
+            if (olay != null) return olay
+        }
+        return null
+    }
 
     /** Ağ kullanabilir; ana thread'den çağırmayın. */
     fun planla(c: Context) {
-        val v = PrayerTimes.sonraki(c) ?: return
         val am = c.getSystemService(AlarmManager::class.java)
-        val intent = Intent(c, AlarmReceiver::class.java).putExtra("ad", v.ad)
+        val intent = Intent(c, AlarmReceiver::class.java)
+        val olay = sonrakiOlay(c)
+        if (olay == null) {
+            PendingIntent.getBroadcast(c, 1, intent, PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)
+                ?.let { am.cancel(it) }
+            Prefs.sonrakiYaz(c, "")
+            return
+        }
+        intent.putExtra("ad", olay.ad).putExtra("tur", olay.tur).putExtra("dk", Prefs.hatirlatmaDk(c))
         val pi = PendingIntent.getBroadcast(
             c, 1, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         if (tamZamanliIzinVar(c)) {
-            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, v.zaman, pi)
+            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, olay.zaman, pi)
         } else {
-            // İzin yoksa birkaç dakika gecikebilir.
-            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, v.zaman, pi)
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, olay.zaman, pi)
         }
-        Prefs.sonrakiYaz(c, "${v.ad} ${v.saat}")
+        Prefs.sonrakiYaz(c, "${olay.ad} ${olay.saat}")
+        Ayetler.hazirla(c)
     }
 
     fun tamZamanliIzinVar(c: Context): Boolean =

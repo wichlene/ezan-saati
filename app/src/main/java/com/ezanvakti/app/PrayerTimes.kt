@@ -1,6 +1,7 @@
 package com.ezanvakti.app
 
 import android.content.Context
+import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -26,8 +27,14 @@ object PrayerTimes {
         "Isha" to "Yatsı",
     )
     const val GUNES = "Güneş"
+    val EZAN_VAKITLERI = ADLAR.map { it.second }.filter { it != GUNES }
 
-    fun gun(c: Context, tarih: LocalDate): List<Vakit>? {
+    private val HICRI_AYLAR = listOf(
+        "Muharrem", "Safer", "Rebiülevvel", "Rebiülahir", "Cemaziyelevvel", "Cemaziyelahir",
+        "Recep", "Şaban", "Ramazan", "Şevval", "Zilkade", "Zilhicce",
+    )
+
+    private fun gunJson(c: Context, tarih: LocalDate): JSONObject? {
         val lat = Prefs.lat(c) ?: return null
         val lng = Prefs.lng(c) ?: return null
         val anahtar = String.format(
@@ -36,10 +43,18 @@ object PrayerTimes {
         val json = Prefs.onbellek(c, anahtar)
             ?: indir(tarih.year, tarih.monthValue, lat, lng)?.also { Prefs.onbellekYaz(c, anahtar, it) }
             ?: return null
-
         return try {
-            val gunler = JSONObject(json).getJSONArray("data")
-            val t = gunler.getJSONObject(tarih.dayOfMonth - 1).getJSONObject("timings")
+            val gunler: JSONArray = JSONObject(json).getJSONArray("data")
+            gunler.getJSONObject(tarih.dayOfMonth - 1)
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    fun gun(c: Context, tarih: LocalDate): List<Vakit>? {
+        val g = gunJson(c, tarih) ?: return null
+        return try {
+            val t = g.getJSONObject("timings")
             val zone = ZoneId.systemDefault()
             ADLAR.map { (k, ad) ->
                 val saat = t.getString(k).substring(0, 5) // "05:12 (+03)" -> "05:12"
@@ -49,6 +64,17 @@ object PrayerTimes {
         } catch (e: Exception) {
             null
         }
+    }
+
+    /** Ör. "28 Cemaziyelahir 1448" */
+    fun hicri(c: Context, tarih: LocalDate): String? = try {
+        val h = gunJson(c, tarih)?.getJSONObject("date")?.getJSONObject("hijri") ?: null
+        h?.let {
+            val ay = it.getJSONObject("month").getInt("number")
+            "${it.getString("day").toInt()} ${HICRI_AYLAR[ay - 1]} ${it.getString("year")}"
+        }
+    } catch (e: Exception) {
+        null
     }
 
     /** Şu andan sonraki ilk ezan vakti (Güneş hariç). */
