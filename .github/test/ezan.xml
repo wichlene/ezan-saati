@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="lat">41.0082</string>
+    <string name="lng">28.9784</string>
+    <string name="yer">Fatih, İstanbul</string>
+    <string name="ulke">TR</string>
+    <string name="ilce_id">9541</string>
+    <string name="ilce_adi">İSTANBUL</string>
+    <string name="sehir_adi">İSTANBUL</string>
+    <boolean name="ilce_manuel" value="true" />
+</map>

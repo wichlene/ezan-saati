@@ -55,35 +55,43 @@ jobs:
           target: google_apis
           disable-animations: true
           script: |
-            adb root || true
-            sleep 3
             adb install -r app/build/outputs/apk/github/debug/app-github-debug.apk
             adb shell pm grant com.ezanvakti.app android.permission.ACCESS_COARSE_LOCATION || true
             adb shell pm grant com.ezanvakti.app android.permission.POST_NOTIFICATIONS || true
-            adb emu geo fix 29.0272 40.9900 || true
+            adb push .github/test/ezan.xml /data/local/tmp/ezan.xml
+            adb shell chmod 644 /data/local/tmp/ezan.xml
+            adb shell "run-as com.ezanvakti.app mkdir -p shared_prefs"
+            adb shell "run-as com.ezanvakti.app cp /data/local/tmp/ezan.xml shared_prefs/ezan.xml"
             adb logcat -c || true
             adb shell am start -W -n com.ezanvakti.app/.MainActivity
             sleep 25
+            sh .github/test/yazilar.sh "VAKITLER"
             adb exec-out screencap -p > ekran1.png || true
-            adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
-            echo "=== EKRANDAKI YAZILAR ==="; adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]*"' | head -40 || true
-            adb shell input swipe 500 1800 500 500 400 || true
+            sh .github/test/dokun.sh "Ayet"
+            sleep 4
+            sh .github/test/yazilar.sh "AYET"
+            sh .github/test/dokun.sh "İmsakiye"
+            sleep 6
+            sh .github/test/yazilar.sh "IMSAKIYE"
+            sh .github/test/dokun.sh "Ayarlar"
             sleep 3
-            adb exec-out screencap -p > ekran2.png || true
+            sh .github/test/yazilar.sh "AYARLAR"
             adb shell input swipe 500 1800 500 500 400 || true
-            sleep 3
-            adb exec-out screencap -p > ekran3.png || true
+            sleep 2
+            sh .github/test/yazilar.sh "AYARLAR-ALT"
+            sh .github/test/dokun.sh "Vakitler"
+            sleep 2
             adb shell am broadcast -n com.ezanvakti.app/.AlarmReceiver --es ad Test --es tur ezan || true
             sleep 8
-            adb shell dumpsys activity services com.ezanvakti.app | grep -E "AdhanService|isForeground" | head -5 || true
+            adb shell dumpsys activity services com.ezanvakti.app | grep -E "AdhanService|isForeground" | head -3 || true
             adb shell am stopservice -n com.ezanvakti.app/.AdhanService || true
             sleep 3
-            adb shell input keyevent KEYCODE_HOME || true
-            sleep 3
+            adb shell input keyevent KEYCODE_HOME
+            sleep 2
             adb shell am start -W -n com.ezanvakti.app/.MainActivity
             sleep 5
             echo "=== CRASH ==="; adb logcat -d -b crash || true
-            echo "=== UYGULAMA LOG ==="; adb logcat -d | grep -iE "AndroidRuntime|EzanSaati" | tail -80 || true
+            echo "=== UYGULAMA LOG ==="; adb logcat -d | grep -iE "AndroidRuntime|EzanSaati" | tail -60 || true
             adb logcat -d -b crash > crash.txt || true
             test ! -s crash.txt
             adb shell pidof com.ezanvakti.app
