@@ -84,7 +84,9 @@ fun SayfaKible(d: Durum) {
     val lat = Prefs.lat(c)
     val lng = Prefs.lng(c)
 
-    SayfaBasligi("Kıble", "Telefonu yere paralel, düz tut")
+    SayfaBasligi("Kıble", "Telefonu düz tut ya da kamera gibi önüne doğru tut") {
+        androidx.compose.material3.TextButton(onClick = { d.konumGuncelle(zorla = true) }) { Text("Konumu yenile") }
+    }
 
     if (lat == null || lng == null) {
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
@@ -95,6 +97,9 @@ fun SayfaKible(d: Durum) {
         }
         return
     }
+
+    // Sekme açılınca konumu yeniden kontrol et (yer değiştiyse kıble açısı güncellenir).
+    LaunchedEffect(Unit) { d.konumGuncelle(zorla = false) }
 
     val kible = remember(lat, lng) { Kible.aci(lat, lng).toFloat() }
     val mesafe = remember(lat, lng) { Kible.mesafeKm(lat, lng) }
@@ -112,12 +117,16 @@ fun SayfaKible(d: Durum) {
         val ivme = sm?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
         val manyetik = sm?.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)
         val r = FloatArray(9)
-        val o = FloatArray(3)
         var g: FloatArray? = null
         var m: FloatArray? = null
 
-        fun isle(azimutRad: Float) {
-            val hedef = (Math.toDegrees(azimutRad.toDouble()).toFloat() + sapma + 360f) % 360f
+        // Telefon düzken üst kenarın, dik/eğikken arka kameranın baktığı yön (eğik tutunca kaymaz).
+        fun isle() {
+            val dik = abs(r[7]) > 0.75f
+            val dogu = if (dik) -r[2] else r[1]
+            val kuzey = if (dik) -r[5] else r[4]
+            val manyetik = Math.toDegrees(atan2(dogu.toDouble(), kuzey.toDouble())).toFloat()
+            val hedef = (manyetik + sapma + 720f) % 360f
             yon = if (!veriVar) hedef else (yon + aciFarki(hedef, yon) * 0.15f + 360f) % 360f
             veriVar = true
         }
@@ -127,8 +136,7 @@ fun SayfaKible(d: Durum) {
                 when (e.sensor.type) {
                     Sensor.TYPE_ROTATION_VECTOR -> {
                         SensorManager.getRotationMatrixFromVector(r, e.values)
-                        SensorManager.getOrientation(r, o)
-                        isle(o[0])
+                        isle()
                     }
                     Sensor.TYPE_ACCELEROMETER -> g = e.values.clone()
                     Sensor.TYPE_MAGNETIC_FIELD -> m = e.values.clone()
@@ -136,10 +144,7 @@ fun SayfaKible(d: Durum) {
                 if (rv == null) {
                     val gg = g
                     val mm = m
-                    if (gg != null && mm != null && SensorManager.getRotationMatrix(r, null, gg, mm)) {
-                        SensorManager.getOrientation(r, o)
-                        isle(o[0])
-                    }
+                    if (gg != null && mm != null && SensorManager.getRotationMatrix(r, null, gg, mm)) isle()
                 }
             }
 
@@ -207,6 +212,8 @@ fun SayfaKible(d: Durum) {
             BilgiSatiri("Kâbe'ye uzaklık", String.format(Locale("tr", "TR"), "%,d km", mesafe))
             HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.surfaceVariant)
             BilgiSatiri("Konum", d.yer.ifBlank { "-" })
+            HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.surfaceVariant)
+            BilgiSatiri("Koordinat", String.format(Locale.US, "%.4f, %.4f", lat, lng))
         }
     }
     Text(
