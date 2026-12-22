@@ -80,6 +80,16 @@ object Prefs {
 
     fun onbellekKalici(c: Context, anahtar: String, deger: String) = p(c).edit().putString(anahtar, deger).apply()
 
+    /** Son 30 olay (planlama / çalma) — sorun olursa sebebini görmek için. */
+    fun gunluk(c: Context): List<String> =
+        (p(c).getString("gunluk", "") ?: "").split("\n").filter { it.isNotBlank() }
+
+    fun gunlukYaz(c: Context, satir: String) {
+        val zaman = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("dd.MM HH:mm:ss"))
+        val liste = (listOf("$zaman  $satir") + gunluk(c)).take(30)
+        p(c).edit().putString("gunluk", liste.joinToString("\n")).apply()
+    }
+
     fun sonrakiYaz(c: Context, metin: String) = p(c).edit().putString("sonraki", metin).apply()
     fun sonraki(c: Context): String = p(c).getString("sonraki", "") ?: ""
 }

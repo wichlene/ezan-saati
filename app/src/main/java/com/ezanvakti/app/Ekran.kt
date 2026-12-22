@@ -58,6 +58,10 @@ fun AnaEkran(tetik: Int) {
         d.uyariYenile()
         d.konumGuncelle(Prefs.lat(act) == null)
     }
+    val arkaPlanKonumIste = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        d.uyariYenile()
+        if (it) guvenliThread { if (Konum.arkaPlandaKontrol(act)) act.runOnUiThread { d.verileriYukle() } }
+    }
     val sesSec = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             runCatching { act.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
@@ -118,6 +122,11 @@ fun AnaEkran(tetik: Int) {
                 SayfaAyarlar(
                     d,
                     konumIzniIste = { izinIste.launch(izinListesi()) },
+                    arkaPlanKonumIste = {
+                        if (android.os.Build.VERSION.SDK_INT >= 29) {
+                            arkaPlanKonumIste.launch(android.Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+                        }
+                    },
                     sesSec = { sesSec.launch(arrayOf("audio/*")) },
                 )
             }

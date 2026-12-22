@@ -19,6 +19,29 @@ object Konum {
     fun izinVar(c: Context) =
         c.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
+    /** "Her zaman izin ver": uygulama kapalıyken de konum okunabilir. */
+    fun arkaPlanIzniVar(c: Context) = Build.VERSION.SDK_INT < 29 ||
+        c.checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+    /**
+     * Uygulama kapalıyken (ezan vakitlerinde ve saatte bir) çağrılır.
+     * Telefonun bildiği son konuma bakar; 5 km'den fazla uzaklaşıldıysa yeni il/ilçeye geçer.
+     * Ağ kullanabilir; ana thread'den çağırmayın.
+     */
+    @SuppressLint("MissingPermission")
+    fun arkaPlandaKontrol(c: Context): Boolean {
+        if (!izinVar(c) || !arkaPlanIzniVar(c)) return false
+        val lm = c.getSystemService(LocationManager::class.java) ?: return false
+        val son = listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER, LocationManager.PASSIVE_PROVIDER)
+            .mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }
+            .maxByOrNull { it.time } ?: return false
+        if (System.currentTimeMillis() - son.time > 6 * 60 * 60_000L) return false // çok eski konum
+        val onceki = Prefs.yer(c)
+        val degisti = kaydet(c, son, zorla = false)
+        if (degisti && Prefs.yer(c) != onceki) Prefs.gunlukYaz(c, "Konum değişti: $onceki → ${Prefs.yer(c)}")
+        return degisti
+    }
+
     /** Konum servisi açık mı? */
     fun servisAcik(c: Context): Boolean {
         val lm = c.getSystemService(LocationManager::class.java)

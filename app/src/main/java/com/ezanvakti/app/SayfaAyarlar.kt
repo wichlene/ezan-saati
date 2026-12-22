@@ -38,7 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun SayfaAyarlar(d: Durum, konumIzniIste: () -> Unit, sesSec: () -> Unit) {
+fun SayfaAyarlar(d: Durum, konumIzniIste: () -> Unit, arkaPlanKonumIste: () -> Unit, sesSec: () -> Unit) {
     val c = d.c
     val a = d.ayarlar
 
@@ -90,6 +90,25 @@ fun SayfaAyarlar(d: Durum, konumIzniIste: () -> Unit, sesSec: () -> Unit) {
             aciklama = d.kaynak.ifBlank { "Vakitler konuma göre hesaplanır" },
         ) {
             TextButton(onClick = { d.konumGuncelle(zorla = true) }) { Text("Yenile") }
+        }
+        if (BuildConfig.GUNCELLEYICI) {
+            Ayirici()
+            Satir(
+                "Seyahatte otomatik güncelle",
+                if (d.arkaPlanKonum) "Açık: başka yere gidince vakitler kendiliğinden değişir"
+                else "Kapalı: konum sadece uygulama açılınca güncellenir",
+            ) {
+                Switch(d.arkaPlanKonum, onCheckedChange = { ac ->
+                    if (ac) {
+                        android.widget.Toast.makeText(c, "Açılan ekranda \"Her zaman izin ver\"i seç", android.widget.Toast.LENGTH_LONG).show()
+                        arkaPlanKonumIste()
+                    } else {
+                        runCatching {
+                            c.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${c.packageName}")))
+                        }
+                    }
+                })
+            }
         }
         Ayirici()
         Satir(
@@ -165,6 +184,23 @@ fun SayfaAyarlar(d: Durum, konumIzniIste: () -> Unit, sesSec: () -> Unit) {
         Ayirici()
         Satir("Ezandan sonra ayet", "Her ezandan sonra bir ayet bildirimi") {
             Switch(a.ayetBildirim, onCheckedChange = { Prefs.ayetBildirimYaz(c, it); d.ayarYenile() })
+        }
+    }
+
+    // ---------- Ezan günlüğü ----------
+    Bolum("Ezan günlüğü")
+    Kart {
+        var acik by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+        Satir(
+            "Son planlanan ve okunan ezanlar",
+            if (d.gunluk.isEmpty()) "Henüz kayıt yok" else d.gunluk.first(),
+            tikla = { acik = !acik; d.uyariYenile() },
+        ) { Text(if (acik) "Gizle" else "Göster", color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(end = 8.dp)) }
+        if (acik) {
+            Ayirici()
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                d.gunluk.forEach { Kucuk(it) }
+            }
         }
     }
 

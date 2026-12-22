@@ -17,6 +17,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent { Tema { AnaEkran(tetik) } }
+        runCatching { KonumIsi.planla(this) }
         if (BuildConfig.GUNCELLEYICI) runCatching { Updater.kontrol(this, sessiz = true) }
     }
 

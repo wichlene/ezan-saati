@@ -154,13 +154,19 @@ class Durum(val act: Activity) {
     var ayetYukleniyor by mutableStateOf(false)
     var ayarlar by mutableStateOf(Ayarlar.oku(act))
     var uyariListesi by mutableStateOf(uyarilar(act))
+    var arkaPlanKonum by mutableStateOf(Konum.arkaPlanIzniVar(act))
+    var gunluk by mutableStateOf(Prefs.gunluk(act))
     var simdi by mutableLongStateOf(System.currentTimeMillis())
     var gun by mutableStateOf(LocalDate.now())
     var aylik by mutableStateOf<List<Pair<LocalDate, List<Vakit>>>?>(null)
     var aylikYukleniyor by mutableStateOf(false)
 
     fun ayarYenile() { ayarlar = Ayarlar.oku(c) }
-    fun uyariYenile() { uyariListesi = uyarilar(c) }
+    fun uyariYenile() {
+        uyariListesi = uyarilar(c)
+        arkaPlanKonum = Konum.arkaPlanIzniVar(c)
+        gunluk = Prefs.gunluk(c)
+    }
 
     fun verileriYukle() {
         yukleniyor = true

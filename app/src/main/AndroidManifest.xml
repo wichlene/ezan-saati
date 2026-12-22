@@ -43,6 +43,11 @@
         </receiver>
 
         <service
+            android:name=".KonumIsi"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <service
             android:name=".AdhanService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />

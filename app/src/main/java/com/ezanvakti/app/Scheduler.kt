@@ -42,6 +42,8 @@ object Scheduler {
     }
 
     private fun planlaIc(c: Context) {
+        // Uygulama açılmasa da: konum değiştiyse (izin varsa) önce yeni yere geç.
+        Konum.arkaPlandaKontrol(c)
         val am = c.getSystemService(AlarmManager::class.java)
         val intent = Intent(c, AlarmReceiver::class.java)
         val olay = sonrakiOlay(c)
@@ -52,15 +54,21 @@ object Scheduler {
             return
         }
         intent.putExtra("ad", olay.ad).putExtra("tur", olay.tur).putExtra("dk", Prefs.hatirlatmaDk(c))
+            .putExtra("zaman", olay.zaman)
         val pi = PendingIntent.getBroadcast(
             c, 1, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         if (tamZamanliIzinVar(c)) {
-            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, olay.zaman, pi)
+            // "Alarm saati" türü: telefon markaları kaydıramaz, pil tasarrufu ertelemez.
+            am.setAlarmClock(AlarmManager.AlarmClockInfo(olay.zaman, Bildirim.uygulamayiAc(c)), pi)
         } else {
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, olay.zaman, pi)
         }
-        Prefs.sonrakiYaz(c, "${olay.ad} ${olay.saat}")
+        val metin = "${olay.ad} ${if (olay.tur == TUR_EZAN) "ezanı" else "hatırlatması"} " +
+            java.time.Instant.ofEpochMilli(olay.zaman).atZone(java.time.ZoneId.systemDefault()).toLocalTime().withNano(0) +
+            " (${Prefs.yer(c)})"
+        if (Prefs.sonraki(c) != metin) Prefs.gunlukYaz(c, "Planlandı: $metin")
+        Prefs.sonrakiYaz(c, metin)
         Ayetler.hazirla(c)
     }
 

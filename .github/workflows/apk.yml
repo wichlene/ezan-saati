@@ -87,9 +87,17 @@ jobs:
             S=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); W=${S%x*}; H=${S#*x}; adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/5)) 300
             sleep 2
             sh .github/test/yazilar.sh "AYARLAR-ALT"
+            sh .github/test/dokun.sh "Göster" || true
+            sleep 2
+            S=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); W=${S%x*}; H=${S#*x}; adb shell input swipe $((W/2)) $((H*3/4)) $((W/2)) $((H/5)) 300
+            sleep 2
+            sh .github/test/yazilar.sh "GUNLUK"
             sh .github/test/dokun.sh "Vakitler"
             sleep 2
-            adb shell am broadcast -n com.ezanvakti.app/.AlarmReceiver --es ad Test --es tur ezan || true
+            Z=$(( $(adb shell date +%s | tr -d '\r') * 1000 + 3600000 )); adb shell am broadcast -n com.ezanvakti.app/.AlarmReceiver --es ad Erken --es tur ezan --el zaman $Z
+            sleep 4
+            if adb shell dumpsys activity services com.ezanvakti.app | grep -q AdhanService; then echo "HATA: erken alarmda ezan caldi"; exit 1; else echo "OK: erken alarm atlandi"; fi
+            Z=$(( $(adb shell date +%s | tr -d '\r') * 1000 )); adb shell am broadcast -n com.ezanvakti.app/.AlarmReceiver --es ad Test --es tur ezan --el zaman $Z
             sleep 8
             adb shell dumpsys activity services com.ezanvakti.app | grep -E "AdhanService|isForeground" | head -3 || true
             adb shell dumpsys activity services com.ezanvakti.app | grep -q AdhanService
